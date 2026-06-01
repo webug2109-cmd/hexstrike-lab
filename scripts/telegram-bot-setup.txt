@@ -1,0 +1,44 @@
+# ============================================
+# TELEGRAM NOTIFIER SETUP
+# ============================================
+log "Setting up Telegram notifications..."
+
+cp scripts/notify.sh ~/notify.sh
+chmod +x ~/notify.sh
+
+warn "ACTION REQUIRED — Set up your Telegram bot:"
+echo ""
+echo "  1. Open Telegram → search @BotFather"
+echo "  2. Send: /newbot"
+echo "  3. Name it: HexStrikeBot (or anything)"
+echo "  4. Copy the token you receive"
+echo "  5. Message your bot once to activate it"
+echo "  6. Get your Chat ID:"
+echo "     curl https://api.telegram.org/bot<TOKEN>/getUpdates"
+echo ""
+echo "  Then edit ~/notify.sh and fill in:"
+echo "  TELEGRAM_BOT_TOKEN='your_token'"
+echo "  TELEGRAM_CHAT_ID='your_chat_id'"
+echo ""
+
+# Create systemd service for notifier (VPS only)
+if [ -f /etc/systemd/system/hexstrike.service ]; then
+cat > /etc/systemd/system/hexstrike-notify.service <<EOF
+[Unit]
+Description=HexStrike Telegram Notifier
+After=hexstrike.service
+
+[Service]
+Type=simple
+ExecStart=/bin/bash /root/notify.sh start
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+systemctl daemon-reload
+systemctl enable hexstrike-notify
+log "Telegram notifier service created — will auto-start with HexStrike."
+fi
